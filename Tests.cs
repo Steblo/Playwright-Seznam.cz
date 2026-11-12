@@ -11,7 +11,7 @@ namespace Tests
 
         private static IPlaywright? _playwright;
         private static IBrowser? _browser;
-        private static IBrowserContext? _context;
+        private IBrowserContext? _context;
         private HomePageSeznam homePage = null!;
 
         [ClassInitialize]
@@ -22,23 +22,22 @@ namespace Tests
             {
                 Headless = true
             });
-            _context = await _browser!.NewContextAsync();
         }
 
 
         [TestInitialize]
         public async Task Setup()
         {
-            var context = await _browser!.NewContextAsync();
+            _context = await _browser!.NewContextAsync();
 
-            await context.Tracing.StartAsync(new TracingStartOptions
+            await _context.Tracing.StartAsync(new TracingStartOptions
             {
                 Screenshots = true,
                 Snapshots = true,
                 Sources = true
             });
 
-            homePage = new HomePageSeznam(await context.NewPageAsync());
+            homePage = new HomePageSeznam(await _context.NewPageAsync());
             await homePage.GotoAsync();
             await homePage.ConsentAsync();
         }
@@ -54,28 +53,32 @@ namespace Tests
         public async Task Teardown()
         {
             var testName = TestContext?.TestName ?? "UnknownTest";
-            await homePage.Page.ScreenshotAsync(new() { Path = $"screenshots/{testName}.png" });
-
-            if (TestContext!.CurrentTestOutcome != UnitTestOutcome.Passed)
+            if (_context is null)
             {
-                await _context!.Tracing.StopAsync(new TracingStopOptions
+                return;
+            }
+
+            try
+            {
+                if (TestContext?.CurrentTestOutcome != UnitTestOutcome.Passed)
                 {
-                    Path = $"traces/{testName}.zip"
-                });
+                    Directory.CreateDirectory("screenshots");
+                    Directory.CreateDirectory("traces");
+                    await homePage.Page.ScreenshotAsync(new() { Path = $"screenshots/{testName}.png" });
+                    await _context.Tracing.StopAsync(new TracingStopOptions
+                    {
+                        Path = $"traces/{testName}.zip"
+                    });
+                }
+                else
+                {
+                    await _context.Tracing.StopAsync();
+                }
             }
-            else
+            finally
             {
-                await _context!.Tracing.StopAsync();
-            }
-
-            await homePage.Page.Context.Tracing.StopAsync(new TracingStopOptions
-            {
-                Path = $"traces/{testName}.zip"
-            });
-
-            foreach (var page in _context.Pages)
-            {
-                await page.CloseAsync();
+                await _context.CloseAsync();
+                _context = null;
             }
         }
 
