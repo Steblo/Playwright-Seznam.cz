@@ -93,7 +93,7 @@ namespace Tests
         [Priority(2)]
         public async Task LogoSeznam()
         {
-            await Assertions.Expect(homePage.LogoLocator).ToHaveCountAsync(4);
+            await Assertions.Expect(homePage.LogoLocator).ToHaveCountAsync(6);
         }
 
         [TestMethod]
