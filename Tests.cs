@@ -107,7 +107,7 @@ namespace Tests
         [Priority(4)]
         public async Task ServicesSeznam()
         {
-            await Assertions.Expect(homePage.ServicesLocator).ToHaveCountAsync(23);
+            await Assertions.Expect(homePage.ServicesLocator).ToHaveCountAsync(24);
         }
 
         [TestMethod]
